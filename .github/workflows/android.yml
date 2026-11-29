@@ -23,9 +23,33 @@ jobs:
 
           mkdir -p app/src/main/java/com/example/deviceoptimizer
           mkdir -p app/src/main/res/values
+
+          # Alt klasorlerdeki .kt ve xml dosyalarini topla
+          find . -maxdepth 3 -name "*.kt" ! -path "./app/*" -exec mv {} app/src/main/java/com/example/deviceoptimizer/ \; 2>/dev/null || true
           [ -f AndroidManifest.xml ] && mv AndroidManifest.xml app/src/main/AndroidManifest.xml || true
-          mv *.kt app/src/main/java/com/example/deviceoptimizer/ 2>/dev/null || true
-          mv strings.xml themes.xml app/src/main/res/values/ 2>/dev/null || true
+          [ -f strings.xml ] && mv strings.xml app/src/main/res/values/strings.xml || true
+          [ -f themes.xml ] && mv themes.xml app/src/main/res/values/themes.xml || true
+
+          # Manifest yoksa temel bir tane olustur
+          if [ ! -f app/src/main/AndroidManifest.xml ]; then
+            cat << 'EOF' > app/src/main/AndroidManifest.xml
+            <?xml version="1.0" encoding="utf-8"?>
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application
+                    android:label="DeviceOptimizer"
+                    android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+                    <activity
+                        android:name=".MainActivity"
+                        android:exported="true">
+                        <intent-filter>
+                            <action android:name="android.intent.action.MAIN" />
+                            <category android:name="android.intent.category.LAUNCHER" />
+                        </intent-filter>
+                    </activity>
+                </application>
+            </manifest>
+            EOF
+          fi
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -70,6 +94,7 @@ jobs:
               }
               buildFeatures {
                   compose = true
+                  viewBinding = true
               }
               composeOptions {
                   kotlinCompilerExtensionVersion = "1.5.14"
